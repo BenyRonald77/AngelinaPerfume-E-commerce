@@ -8,24 +8,27 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-/** Daftar stok per SKU beserta kode variasi Shopee; hanya dibaca */
+/** Produk dan stok per SKU beserta Item ID dan Model ID Shopee; hanya dibaca */
 class StockResource extends Resource
 {
     protected static ?string $model = ProductVariant::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;
 
-    protected static ?string $navigationLabel = 'Stok';
+    protected static ?string $navigationLabel = 'Products & Stock';
 
-    protected static ?string $modelLabel = 'stok';
+    protected static ?int $navigationSort = 1;
 
-    protected static ?string $pluralModelLabel = 'stok';
+    protected static ?string $modelLabel = 'SKU';
 
-    protected static ?string $slug = 'stok';
+    protected static ?string $pluralModelLabel = 'Products & Stock';
+
+    protected static ?string $slug = 'stock';
 
     public static function canCreate(): bool
     {
@@ -45,9 +48,10 @@ class StockResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['product', 'aroma', 'size']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->where('is_active', true)->with(['product.shopeeListings', 'aroma', 'size']))
             ->defaultSort('sku')
-            ->description('Tampilan hanya baca. Sinkron stok dengan Shopee sedang dikembangkan.')
+            ->description('Every SKU (variant × size) keeps its Shopee Item ID and Model ID, imported from Shopee Seller Centre. '
+                .'These IDs link each SKU to the same item on Shopee for stock and order sync through the Shopee Open Platform API.')
             ->columns([
                 TextColumn::make('sku')
                     ->label('SKU')
@@ -55,25 +59,40 @@ class StockResource extends Resource
                     ->sortable()
                     ->fontFamily('mono'),
                 TextColumn::make('product.name')
-                    ->label('Produk')
+                    ->label('Product')
                     ->description(fn (ProductVariant $record) => $record->aroma?->name)
                     ->searchable()
                     ->wrap(),
                 TextColumn::make('size.label')
-                    ->label('Ukuran')
+                    ->label('Size')
                     ->placeholder('-'),
                 TextColumn::make('price')
-                    ->label('Harga')
+                    ->label('Price')
                     ->money('IDR', locale: 'id')
                     ->sortable(),
                 TextColumn::make('stock')
-                    ->label('Stok')
+                    ->label('Stock')
+                    ->numeric()
                     ->sortable(),
+                TextColumn::make('shopee_item_id')
+                    ->label('Shopee Item ID')
+                    ->state(fn (ProductVariant $record) => $record->product?->shopeeListings->pluck('shopee_product_id')->filter()->join(', ') ?: null)
+                    ->placeholder('-')
+                    ->fontFamily('mono')
+                    ->wrap(),
                 TextColumn::make('shopee_variation_id')
-                    ->label('Kode variasi Shopee')
+                    ->label('Shopee Model ID')
                     ->placeholder('-')
                     ->searchable()
                     ->fontFamily('mono'),
+            ])
+            ->filters([
+                TernaryFilter::make('shopee')
+                    ->label('Linked to Shopee')
+                    ->queries(
+                        true: fn (Builder $q) => $q->whereNotNull('shopee_variation_id'),
+                        false: fn (Builder $q) => $q->whereNull('shopee_variation_id'),
+                    ),
             ]);
     }
 

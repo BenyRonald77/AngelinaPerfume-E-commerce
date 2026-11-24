@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\OrderStatus;
 use App\Enums\Role;
+use App\Models\Order;
 use App\Filament\Tinjau\Resources\Stock\Pages\ListStock;
 use App\Models\Category;
 use App\Models\Product;
@@ -40,7 +42,12 @@ class ReviewerPanelTest extends TestCase
         // Masuk di toko (guard web) dan di panel peninjau (guard tinjau): tetap tidak bisa membuka /admin
         $this->actingAs($reviewer)->actingAs($reviewer, 'tinjau');
 
-        $this->get('/tinjau/stok')->assertOk()->assertSee('AP-0012-03-2ML')->assertSee('257302961070');
+        // Panel peninjau dalam bahasa Inggris, menampilkan sistem yang berjalan dan integrasinya
+        $this->get('/tinjau')->assertOk()->assertSee('System overview')->assertSee('SKUs linked to Shopee');
+        $this->get('/tinjau/stock')->assertOk()->assertSee('AP-0012-03-2ML')->assertSee('257302961070')->assertSee('Shopee Model ID');
+        $this->get('/tinjau/orders')->assertOk()->assertSee('Customer names are masked');
+        $this->get('/tinjau/stock-movements')->assertOk();
+        $this->get('/tinjau/integrations')->assertOk()->assertSee('Connected (Seller Centre import)')->assertSee('Pending app approval');
         $this->get('/admin')->assertForbidden();
         $this->get('/admin/pesanan')->assertForbidden();
         $this->get('/admin/pembeli')->assertForbidden();
@@ -48,8 +55,24 @@ class ReviewerPanelTest extends TestCase
 
         Filament::setCurrentPanel('tinjau');
         Livewire::test(ListStock::class)
-            ->assertSee('Sinkron stok dengan Shopee sedang dikembangkan')
+            ->assertDontSee('sedang dikembangkan')
             ->assertDontSee('Ubah stok');
+    }
+
+    public function test_reviewer_sees_orders_with_masked_customer_data(): void
+    {
+        $buyer = User::factory()->create();
+        Order::create([
+            'code' => 'AP-TEST-001', 'user_id' => $buyer->id, 'recipient_name' => 'Budi Santoso', 'phone' => '081234567890',
+            'address_line' => 'Jl. Kaliurang 5', 'district' => 'Depok', 'city' => 'Sleman', 'province' => 'DI Yogyakarta', 'postal_code' => '55281',
+            'subtotal' => 20000, 'packaging_fee' => 0, 'shipping_cost' => 10000, 'total' => 30000, 'total_weight_grams' => 60,
+            'status' => OrderStatus::MenungguPembayaran, 'payment_due_at' => now()->addDay(),
+        ]);
+
+        $this->actingAs(User::factory()->create(['role' => Role::Peninjau]), 'tinjau')
+            ->get('/tinjau/orders')->assertOk()
+            ->assertSee('AP-TEST-001')->assertSee('B*** S***')->assertSee('Awaiting payment')
+            ->assertDontSee('Budi Santoso')->assertDontSee('081234567890')->assertDontSee('Jl. Kaliurang');
     }
 
     public function test_buyer_session_shows_reviewer_login_instead_of_403(): void
@@ -70,7 +93,7 @@ class ReviewerPanelTest extends TestCase
         $this->assertAuthenticatedAs($buyer, 'web');
 
         // Akun pembeli tetap tidak boleh masuk panel peninjau
-        $this->actingAs($buyer, 'tinjau')->get('/tinjau/stok')->assertForbidden();
+        $this->actingAs($buyer, 'tinjau')->get('/tinjau/stock')->assertForbidden();
     }
 
     public function test_command_creates_account_and_rotates_password(): void
