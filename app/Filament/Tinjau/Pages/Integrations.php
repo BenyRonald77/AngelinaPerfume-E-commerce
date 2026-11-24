@@ -37,13 +37,14 @@ class Integrations extends Page
 
     public function content(Schema $schema): Schema
     {
-        $mapped = ProductVariant::whereNotNull('shopee_variation_id')->count();
+        // Sama dengan Overview: hanya SKU aktif
+        $mapped = ProductVariant::where('is_active', true)->whereNotNull('shopee_variation_id')->count();
         $xenditKey = (string) config('services.xendit.secret_key');
         $xenditMode = str_starts_with($xenditKey, 'xnd_production') ? 'Live mode' : 'Test mode';
 
         return $schema->components([
             Section::make('Shopee')
-                ->description('The full catalog and stock were imported from the official Shopee Seller Centre mass-update exports (basic, sales, media and shipping info).'
+                ->description('The full catalog and stock were imported from the official Shopee Seller Centre mass-update exports (basic, sales, media and shipping info). '
                     .'Each SKU stores its Shopee Item ID and Model ID, so stock and orders can be matched one-to-one with the Shopee shop.')
                 ->columns(3)
                 ->schema([
