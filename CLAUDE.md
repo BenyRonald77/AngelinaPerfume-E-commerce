@@ -52,6 +52,11 @@ Laravel 12 (PHP 8.2+), MySQL/MariaDB, Filament (panel admin di `/admin`), Blade 
 - Pop-up promo di tepi kiri (`components/promo-tab`), isi diatur di Pengaturan toko → Pop-up promo. Isi awal "Voucher spesial segera hadir" karena checkout belum punya voucher; jangan tulis promo yang belum berlaku.
 - Halaman Merek (`/merek`): semua merek A-Z tanpa kelompok asal (keputusan klien), dengan filter huruf awal (`?huruf=K`). Logo resmi di `public/images/merek/<slug>.webp` (diambil dari situs resmi merek atau direktori brand Female Daily); unggahan admin di Merek → Logo menggantikannya; merek tanpa logo tampil sebagai nama saja.
 
+## Salinan Central Pesona (VPS)
+- Kode yang sama juga jalan sebagai toko **Central Pesona** di https://centralpesona.duckdns.org (VPS bersama 103.103.23.46, folder `~/central-pesona`: Docker app + MariaDB, port 172.18.0.1:8095, blok Caddy di `/opt/n8n/Caddyfile`, cron `schedule:run` tiap menit).
+- Nama toko dari `.env`: `STORE_NAME`, `STORE_SHORT_NAME`, `SHOPEE_URL` (`App\Support\Brand`). Default "Angelia Perfume". Logo gambar, banner Canva, ikon huruf A, dan klaim khusus Angelia (reseller MYKONOS, data Shopee) hanya tampil bila `Brand::isAngelia()`. Teks baru yang menyebut nama toko wajib lewat `Brand::name()`, jangan tulis "Angelia Perfume" langsung.
+- VPS tidak ikut deploy otomatis: update manual (kode dari `git archive` + `public/build` dari laptop, lalu composer/migrate/optimize di container). Katalog disalin dari hosting tanpa akun, alamat, dan pesanan pembeli.
+
 ## Konvensi & batasan
 - Rahasia (Xendit, Google, kurir, SMTP) hanya di `.env`; jangan di-commit.
 - Data Shopee hanya dari ekspor Seller Centre atau Shopee Open Platform resmi. Jangan scraping atau mengakali anti-bot Shopee.
