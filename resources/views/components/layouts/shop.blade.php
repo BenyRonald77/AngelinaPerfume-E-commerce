@@ -1,8 +1,11 @@
 @props(['title' => null, 'description' => null, 'overlayHeader' => false])
 
 @php
+    use App\Support\Brand;
     use App\Support\Promo;
     use App\Support\WhatsApp;
+
+    $brand = Brand::name();
 
     $jenis = request()->routeIs('produk.index') ? request('jenis') : null;
     $nav = [
@@ -31,7 +34,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ? $title.' · Angelia Perfume' : 'Angelia Perfume · Decant dan full size parfum original' }}</title>
+    <title>{{ $title ? $title.' · '.$brand : $brand.' · Decant dan full size parfum original' }}</title>
     @if ($description)
         <meta name="description" content="{{ $description }}">
     @endif
@@ -59,7 +62,12 @@
                 <div class="flex items-center justify-between gap-3 py-4 xl:grid xl:grid-cols-[1fr_auto_1fr]">
                     {{-- Logo toko dari desain Canva (font TAN Songbird, satu baris), dipakai sebagai gambar: lisensi font Canva tidak mencakup web font --}}
                     <a href="{{ route('home') }}" class="shrink-0 py-2 xl:justify-self-start">
-                        <img src="{{ asset('images/logo/angelia-perfume.webp') }}" alt="Angelia Perfume" width="748" height="96" class="h-[26px] w-auto xl:h-9">
+                        @if (Brand::isAngelia())
+                            <img src="{{ asset('images/logo/angelia-perfume.webp') }}" alt="{{ $brand }}" width="748" height="96" class="h-[26px] w-auto xl:h-9">
+                        @else
+                            {{-- Toko lain belum punya logo gambar: nama toko sebagai teks --}}
+                            <span class="font-display text-[22px] leading-none xl:text-[28px]">{{ $brand }}</span>
+                        @endif
                     </a>
 
                     <nav aria-label="Menu utama" class="hidden flex-wrap gap-2 lg:flex">
@@ -176,7 +184,11 @@
         <div class="mx-auto flex max-w-7xl flex-col gap-12 px-4 pb-28 pt-14 sm:px-6 lg:px-12">
             <div class="flex flex-wrap justify-between gap-10">
                 <div class="flex max-w-sm flex-col gap-3">
-                    <img src="{{ asset('images/logo/angelia-perfume.webp') }}" alt="Angelia Perfume" width="748" height="96" loading="lazy" class="h-9 w-auto self-start">
+                    @if (Brand::isAngelia())
+                        <img src="{{ asset('images/logo/angelia-perfume.webp') }}" alt="{{ $brand }}" width="748" height="96" loading="lazy" class="h-9 w-auto self-start">
+                    @else
+                        <span class="font-display text-[28px] leading-none">{{ $brand }}</span>
+                    @endif
                     <p class="text-[15px] text-ink-soft">Decant dan full size parfum original. Cairan asli tanpa tambahan alkohol, dipindahkan ke botol kaca dan disegel sebelum dikirim.</p>
                 </div>
                 <div class="flex flex-wrap gap-x-14 gap-y-8 text-[15px]">
@@ -189,17 +201,19 @@
                     </div>
                     <div class="flex flex-col gap-1">
                         <span class="pb-1 font-bold">Kontak</span>
-                        @if ($wa = WhatsApp::link('Halo Angelia Perfume, saya mau tanya.'))
+                        @if ($wa = WhatsApp::link("Halo {$brand}, saya mau tanya."))
                             <a class="py-1.5 hover:underline" href="{{ $wa }}" rel="noopener" target="_blank">WhatsApp {{ WhatsApp::display() }}</a>
                         @else
                             <span class="py-1.5">WhatsApp {{ WhatsApp::display() }}</span>
                         @endif
-                        <a class="py-1.5 hover:underline" href="{{ config('toko.shopee_url') }}" rel="noopener" target="_blank">Shopee: angeliaperfume</a>
+                        @if ($shopee = Brand::shopeeUrl())
+                            <a class="py-1.5 hover:underline" href="{{ $shopee }}" rel="noopener" target="_blank">Shopee: {{ basename($shopee) }}</a>
+                        @endif
                     </div>
                 </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-ink/15 pt-4 text-sm text-ink-soft">
-                <p>© {{ now()->year }} Angelia Perfume</p>
+                <p>© {{ now()->year }} {{ $brand }}</p>
                 <a class="inline-flex min-h-[44px] items-center hover:underline" href="{{ route('privasi') }}">Kebijakan Privasi</a>
             </div>
         </div>

@@ -66,7 +66,7 @@
                 @elseif (empty($quote['options']))
                     <div class="card-dashed flex flex-col items-start gap-3 p-5">
                         <p class="text-[15px]">Ongkir ke {{ $this->address->province }} belum tersedia, hubungi kami via WhatsApp.</p>
-                        @if ($wa = WhatsApp::link("Halo Angelia Perfume, saya mau pesan dengan pengiriman ke {$this->address->city}, {$this->address->province}. Berapa ongkirnya?"))
+                        @if ($wa = WhatsApp::link('Halo '.\App\Support\Brand::name().", saya mau pesan dengan pengiriman ke {$this->address->city}, {$this->address->province}. Berapa ongkirnya?"))
                             <a href="{{ $wa }}" target="_blank" rel="noopener" class="btn-outline">Tanya via WhatsApp</a>
                         @else
                             <p class="text-[15px] font-semibold">WhatsApp {{ WhatsApp::display() }}</p>

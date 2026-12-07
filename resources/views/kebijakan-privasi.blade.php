@@ -30,12 +30,12 @@
     ];
 @endphp
 
-<x-layouts.shop title="Kebijakan Privasi" description="Data apa yang dikumpulkan Angelia Perfume, cara memakainya, dan hak kamu atas data tersebut.">
+<x-layouts.shop title="Kebijakan Privasi" :description="'Data apa yang dikumpulkan '.\App\Support\Brand::name().', cara memakainya, dan hak kamu atas data tersebut.'">
     <article class="mx-auto flex max-w-3xl flex-col gap-10 px-4 pb-20 pt-10 sm:px-6">
         <header class="flex flex-col gap-3">
             <h1 class="font-display text-[34px] leading-tight sm:text-[44px]">Kebijakan Privasi</h1>
             <p class="text-[15px] text-ink-soft">Berlaku sejak 2 November 2026</p>
-            <p class="text-[17px] leading-relaxed">Halaman ini menjelaskan cara toko Angelia Perfume mengelola data pribadimu saat memakai website ini. Website dibangun dan dirawat oleh PT Jogja Creative Production untuk toko Angelia Perfume.</p>
+            <p class="text-[17px] leading-relaxed">Halaman ini menjelaskan cara toko {{ \App\Support\Brand::name() }} mengelola data pribadimu saat memakai website ini. Website dibangun dan dirawat oleh PT Jogja Creative Production untuk toko {{ \App\Support\Brand::name() }}.</p>
         </header>
 
         @foreach ($sections as [$heading, $items])
@@ -53,7 +53,7 @@
             <h2 class="text-xl font-bold">Hubungi kami</h2>
             <p class="text-[17px] leading-relaxed">
                 Pertanyaan soal privasi bisa dikirim ke
-                @if ($wa = WhatsApp::link('Halo Angelia Perfume, saya mau tanya soal data pribadi saya.'))
+                @if ($wa = WhatsApp::link('Halo '.\App\Support\Brand::name().', saya mau tanya soal data pribadi saya.'))
                     <a href="{{ $wa }}" target="_blank" rel="noopener" class="font-semibold underline underline-offset-4">WhatsApp {{ WhatsApp::display() }}</a>.
                 @else
                     WhatsApp {{ WhatsApp::display() }}.

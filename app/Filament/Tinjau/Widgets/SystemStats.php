@@ -25,7 +25,7 @@ class SystemStats extends StatsOverviewWidget
 
         return [
             Stat::make('Products', number_format(Product::visible()->count()))
-                ->description('Listed on angeliaperfume.com'),
+                ->description('Listed on '.parse_url((string) config('app.url'), PHP_URL_HOST)),
             Stat::make('Active SKUs', number_format($skus))
                 ->description(number_format((int) ProductVariant::where('is_active', true)->sum('stock')).' units in stock'),
             Stat::make('SKUs linked to Shopee', number_format($mapped))

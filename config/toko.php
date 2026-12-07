@@ -14,7 +14,14 @@ return [
     // Nomor WhatsApp admin format internasional tanpa +, mis. 6281234567890
     'whatsapp_number' => env('WHATSAPP_NUMBER'),
 
-    'shopee_url' => 'https://shopee.co.id/angeliaperfume',
+    // Nama toko. Satu kode dipakai beberapa toko: hosting angeliaperfume.com memakai default,
+    // salinan lain (mis. Central Pesona di VPS) mengisi STORE_NAME di .env-nya sendiri.
+    'brand' => env('STORE_NAME', 'Angelia Perfume'),
+    // Nama pendek untuk tombol "Tanya ..." dan sapaan
+    'brand_short' => env('STORE_SHORT_NAME', 'Angelia'),
+
+    // Kosongkan SHOPEE_URL di .env toko yang tidak punya toko Shopee, tautannya disembunyikan
+    'shopee_url' => env('SHOPEE_URL', 'https://shopee.co.id/angeliaperfume'),
 
     'admin' => [
         'name' => env('ADMIN_NAME', 'Admin Angelia'),

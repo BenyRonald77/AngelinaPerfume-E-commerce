@@ -1,9 +1,13 @@
 @php
+    use App\Support\Brand;
     use App\Support\Rupiah;
+
+    // Klaim reseller MYKONOS dan data penjualan Shopee hanya benar untuk Angelia Perfume
+    $angelia = Brand::isAngelia();
 
     // Empat jaminan toko, sama dengan yang tertulis di foto produk Shopee
     $trust = [
-        ['title' => '100% original', 'text' => 'Reseller resmi MYKONOS dan brand lokal pilihan.', 'icon' => '<path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/>'],
+        ['title' => '100% original', 'text' => $angelia ? 'Reseller resmi MYKONOS dan brand lokal pilihan.' : 'Parfum original dari brand pilihan.', 'icon' => '<path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/>'],
         ['title' => 'Botol kaca, disegel', 'text' => 'Suntikan berbeda untuk setiap parfum; botol disegel sebelum dikirim.', 'icon' => '<path d="M10 3h4v3h-4z"/><path d="M8 6h8v3l1 2v9a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-9l1-2z"/>'],
         ['title' => 'Takaran akurat', 'text' => 'Cairan asli dipindahkan dengan takaran akurat, tanpa tambahan alkohol.', 'icon' => '<path d="M9 3h6"/><path d="M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2l-5-10V3"/><path d="M7.5 15h9"/>'],
         ['title' => 'Garansi 1×24 jam', 'text' => 'Komplain dengan video unboxing bila pecah, bocor, atau tidak sesuai.', 'icon' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
@@ -26,7 +30,7 @@
             <div class="flex max-w-xl flex-col items-start gap-6 2xl:max-w-2xl">
                 <h1 class="hero-enter font-display text-[38px] leading-[1.05] sm:text-[52px] lg:text-[60px] 2xl:text-[72px]">Pilih wangi favoritmu sesuai ciri <span class="whitespace-nowrap">khas mu.</span></h1>
                 <p class="hero-enter text-lg leading-relaxed text-ink-soft sm:text-[19px] 2xl:text-[21px]" style="--reveal-delay: 120ms">
-                    Decant dan full size original dari {{ $brandCount }} merek. Coba aromanya dulu dalam botol kecil, lalu pilih botol besar yang paling kamu suka. Reseller resmi MYKONOS, di Shopee sejak 2023.
+                    Decant dan full size original dari {{ $brandCount }} merek. Coba aromanya dulu dalam botol kecil, lalu pilih botol besar yang paling kamu suka.@if ($angelia) Reseller resmi MYKONOS, di Shopee sejak 2023.@endif
                 </p>
                 <div class="hero-enter flex flex-wrap gap-3 pt-2" style="--reveal-delay: 240ms">
                     {{-- Satu-satunya tombol dengan panah: jalur utama ke katalog decant --}}
@@ -96,7 +100,10 @@
         @endif
     </section>
 
-    <x-banner-carousel />
+    {{-- Banner dari desain Canva bertuliskan Angelia Perfume: hanya untuk toko itu --}}
+    @if (\App\Support\Brand::isAngelia())
+        <x-banner-carousel />
+    @endif
 
     @if ($flashSale)
         <x-flash-sale :sale="$flashSale" />
@@ -153,7 +160,7 @@
                     <div class="flex items-center justify-between gap-4 border-b border-ink/10 px-4 py-5 sm:px-6 lg:flex-col lg:items-start lg:border-b-0 lg:border-r lg:py-6 lg:pl-10 lg:pr-8 xl:pl-14">
                         <div class="flex flex-col gap-1">
                             <h2 id="judul-terlaris" class="font-display text-[26px] leading-none">Terlaris</h2>
-                            <p class="text-[13px] text-ink-soft">Paling banyak dibeli di Shopee, Juli–Oktober 2026</p>
+                            <p class="text-[13px] text-ink-soft">{{ $angelia ? 'Paling banyak dibeli di Shopee, Juli–Oktober 2026' : 'Pilihan paling banyak dibeli' }}</p>
                         </div>
                         @if ($pages->count() > 1)
                             <div class="flex items-center gap-1">

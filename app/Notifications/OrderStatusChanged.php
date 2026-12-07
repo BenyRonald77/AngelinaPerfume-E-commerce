@@ -50,7 +50,7 @@ class OrderStatusChanged extends Notification
                 ->line('Saat paket tiba, rekam video unboxing dari awal sampai akhir. Komplain diterima maksimal 1×24 jam dengan video tersebut.'),
             OrderStatus::Selesai => $mail
                 ->subject("Pesanan {$code} selesai")
-                ->line("Pesanan {$code} sudah selesai. Terima kasih sudah berbelanja di Angelia Perfume.")
+                ->line("Pesanan {$code} sudah selesai. Terima kasih sudah berbelanja di ".\App\Support\Brand::name().'.')
                 ->action('Belanja lagi', route('produk.index')),
             OrderStatus::Kedaluwarsa, OrderStatus::Dibatalkan => $mail
                 ->subject("Pesanan {$code} dibatalkan")

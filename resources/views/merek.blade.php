@@ -1,4 +1,4 @@
-<x-layouts.shop title="Merek" description="Semua merek parfum original di Angelia Perfume, decant dan full size.">
+<x-layouts.shop title="Merek" :description="'Semua merek parfum original di '.\App\Support\Brand::name().', decant dan full size.'">
     {{-- Filter huruf A-Z di sisi browser; ?huruf=A bisa dibagikan dan dibuka langsung --}}
     <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 pb-20 pt-10 sm:px-6 lg:px-12"
          x-data="{

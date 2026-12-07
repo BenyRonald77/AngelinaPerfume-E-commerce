@@ -27,7 +27,7 @@
 <x-layouts.shop :title="$product->name"
                 :description="$product->description
                     ? \Illuminate\Support\Str::limit(preg_replace('/\s+/', ' ', $product->description), 155)
-                    : $product->category->name.' '.$product->name.' original di Angelia Perfume, '.$aromas->count().' pilihan aroma.'">
+                    : $product->category->name.' '.$product->name.' original di '.\App\Support\Brand::name().', '.$aromas->count().' pilihan aroma.'">
     <div class="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-6 lg:px-12" x-data="productPage(@js($payload))">
         <nav aria-label="Breadcrumb" class="pb-7 text-sm text-ink-soft">
             <ol class="flex flex-wrap gap-2">
@@ -254,7 +254,7 @@
                     @if ($product->description)
                         <div class="max-w-prose whitespace-pre-line text-[17px] leading-relaxed">{{ $product->description }}</div>
                     @elseif ($isDecant)
-                        <p class="max-w-prose text-[17px] leading-relaxed">{{ $product->name }} dalam botol decant Angelia Perfume: cairan asli dipindahkan dari botol original dengan suntikan berbeda untuk setiap parfum, tanpa tambahan alkohol.</p>
+                        <p class="max-w-prose text-[17px] leading-relaxed">{{ $product->name }} dalam botol decant {{ \App\Support\Brand::name() }}: cairan asli dipindahkan dari botol original dengan suntikan berbeda untuk setiap parfum, tanpa tambahan alkohol.</p>
                         <p class="max-w-prose text-[17px] leading-relaxed">Ukuran 0,5 ml dan 1 ml memakai vial oles kaca; 2 ml sampai 10 ml memakai botol kaca spray. Semua botol disegel sebelum dikirim.</p>
                     @else
                         <p class="text-[17px]">Deskripsi produk ini belum tersedia.</p>
@@ -335,7 +335,7 @@
                             : this.gift.spend + ' ' + this.rp(this.giftCurrent) + ' dari ' + this.rp(this.gift.target) + keranjang + '. Tambah ' + this.rp(sisa) + ' lagi untuk dapat ' + this.gift.label + '.';
                     },
                     get waLink() {
-                        const text = 'Halo Angelia Perfume, apakah ' + this.productName + ' aroma ' + this.aroma.name
+                        const text = @js('Halo '.\App\Support\Brand::name().', apakah ') + this.productName + ' aroma ' + this.aroma.name
                             + (this.variant.size ? ' ukuran ' + this.variant.size : '') + ' tersedia lagi?';
                         return this.whatsapp + '?text=' + encodeURIComponent(text);
                     },

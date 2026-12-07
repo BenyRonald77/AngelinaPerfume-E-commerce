@@ -38,7 +38,7 @@
                     {{-- Kunci Xendit belum dipasang: pembayaran dikonfirmasi admin secara manual --}}
                     <div class="card-dashed flex flex-col items-start gap-3 p-5">
                         <p class="text-[15px]">Pembayaran online sedang disiapkan. Hubungi admin via WhatsApp dan sebutkan kode pesanan untuk mendapatkan cara pembayaran. Stok sudah kami simpan untukmu sampai batas bayar.</p>
-                        @if ($wa = WhatsApp::link("Halo Angelia Perfume, saya mau bayar pesanan {$order->code} sebesar ".Rupiah::format($order->total).'.'))
+                        @if ($wa = WhatsApp::link('Halo '.\App\Support\Brand::name().", saya mau bayar pesanan {$order->code} sebesar ".Rupiah::format($order->total).'.'))
                             <a href="{{ $wa }}" target="_blank" rel="noopener" class="btn-primary">Hubungi admin via WhatsApp</a>
                         @else
                             <p class="text-[15px] font-semibold">WhatsApp {{ WhatsApp::display() }}</p>

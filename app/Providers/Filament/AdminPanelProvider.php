@@ -27,7 +27,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->brandName('Angelia Perfume')
+            ->brandName(fn () => \App\Support\Brand::name())
             ->favicon('/favicon-32.png?v=3')
             ->colors([
                 'primary' => Color::hex('#3B2A25'),

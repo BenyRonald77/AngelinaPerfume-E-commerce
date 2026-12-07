@@ -32,7 +32,7 @@ class TinjauPanelProvider extends PanelProvider
             ->login()
             // Sesi login terpisah dari toko dan /admin (config/auth.php guard "tinjau")
             ->authGuard('tinjau')
-            ->brandName('Angelia Perfume Commerce')
+            ->brandName(fn () => \App\Support\Brand::name().' Commerce')
             ->favicon('/favicon-32.png?v=3')
             ->colors([
                 'primary' => Color::hex('#3B2A25'),

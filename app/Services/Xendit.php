@@ -30,7 +30,7 @@ class Xendit
                 'external_id' => $order->code,
                 'amount' => $order->total,
                 'currency' => 'IDR',
-                'description' => "Pesanan {$order->code} di Angelia Perfume",
+                'description' => "Pesanan {$order->code} di ".\App\Support\Brand::name(),
                 'invoice_duration' => $seconds,
                 'payer_email' => $order->user->email,
                 'customer' => ['given_names' => $order->recipient_name, 'mobile_number' => $order->phone],

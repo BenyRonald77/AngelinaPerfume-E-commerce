@@ -32,7 +32,7 @@ class Integrations extends Page
 
     public function getSubheading(): ?string
     {
-        return 'External systems connected to the Angelia Perfume web store.';
+        return 'External systems connected to the '.\App\Support\Brand::name().' web store.';
     }
 
     public function content(Schema $schema): Schema
@@ -71,7 +71,7 @@ class Integrations extends Page
                         filled(config('services.google.client_id')) ? 'success' : 'gray'),
                     self::entry('mail', 'Order emails (SMTP)', config('mail.default') === 'smtp' ? 'Connected' : 'Not configured',
                         config('mail.default') === 'smtp' ? 'success' : 'gray'),
-                    self::entry('store', 'Web store', 'Live at https://angeliaperfume.com', 'success'),
+                    self::entry('store', 'Web store', 'Live at '.config('app.url'), 'success'),
                 ]),
         ]);
     }

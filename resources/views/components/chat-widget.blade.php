@@ -3,6 +3,10 @@
      Isian form tidak dikirim ke server website; hanya disusun di browser menjadi teks pesan. --}}
 @php
     $wa = \App\Support\WhatsApp::baseUrl();
+    $brand = \App\Support\Brand::name();
+    $short = \App\Support\Brand::shortName();
+    // Ikon huruf A dari logo hanya milik Angelia Perfume; toko lain memakai huruf awal namanya
+    $angelia = \App\Support\Brand::isAngelia();
     $genders = ['Perempuan', 'Laki-laki', 'Unisex'];
     $aromas = ['Sweet', 'Fruity', 'Floral', 'Fresh', 'Woody', 'Musky', 'Spicy'];
     $acaras = ['Sehari-hari', 'Kerja / kuliah', 'Kencan', 'Pesta / acara malam', 'Liburan', 'Hadiah'];
@@ -11,7 +15,7 @@
 
 <script>
     document.addEventListener('alpine:init', () => {
-        Alpine.data('tanyaAngelia', (wa) => ({
+        Alpine.data('tanyaToko', (wa) => ({
             buka: false,
             langkah: 'pilih',
             nama: '',
@@ -59,7 +63,7 @@
                 }
                 if (!wa) return;
                 const pesan = [
-                    'Halo Angelia Perfume, saya mau dibantu pilih parfum.',
+                    @js("Halo {$brand}, saya mau dibantu pilih parfum."),
                     '',
                     'Nama: ' + this.nama.trim(),
                     'Gender: ' + this.gender,
@@ -77,17 +81,21 @@
 </script>
 
 {{-- z-20 saat tertutup: di bawah header (z-30) dan panel filter katalog di HP (z-30); z-40 saat panel terbuka --}}
-<div x-data="tanyaAngelia(@js($wa))" @keydown.escape.window="buka && tutup()" :class="buka ? 'z-40' : 'z-20'"
+<div x-data="tanyaToko(@js($wa))" @keydown.escape.window="buka && tutup()" :class="buka ? 'z-40' : 'z-20'"
      class="fixed bottom-4 right-4 z-20 flex flex-col items-end gap-3 print:hidden sm:bottom-6 sm:right-6">
     {{-- Panel melayang di atas isi halaman, jadi diberi bayangan --}}
-    <section id="tanya-angelia" x-show="buka" x-cloak role="dialog" aria-labelledby="tanya-judul"
+    <section id="tanya-toko" x-show="buka" x-cloak role="dialog" aria-labelledby="tanya-judul"
              x-transition:enter="motion-safe:transition motion-safe:duration-200 ease-out" x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0"
              x-transition:leave="motion-safe:transition motion-safe:duration-150 ease-in" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
              class="flex max-h-[calc(100dvh-7.5rem)] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-dusty-pink/40 bg-white shadow-xl">
         <header class="flex shrink-0 items-center gap-3 bg-petal py-3 pl-5 pr-2">
-            <img src="{{ asset('apple-touch-icon.png') }}" alt="" width="44" height="44" class="h-11 w-11 shrink-0 rounded-full border border-dusty-pink/40">
+            @if ($angelia)
+                <img src="{{ asset('apple-touch-icon.png') }}" alt="" width="44" height="44" class="h-11 w-11 shrink-0 rounded-full border border-dusty-pink/40">
+            @else
+                <span aria-hidden="true" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-dusty-pink/40 bg-cream font-display text-xl">{{ \App\Support\Brand::initial() }}</span>
+            @endif
             <div class="min-w-0 flex-1">
-                <h2 id="tanya-judul" x-ref="judul" tabindex="-1" class="font-display text-xl leading-tight focus:outline-none">Tanya Angelia</h2>
+                <h2 id="tanya-judul" x-ref="judul" tabindex="-1" class="font-display text-xl leading-tight focus:outline-none">Tanya {{ $short }}</h2>
                 <p class="text-sm text-ink-soft">Konsultasi parfum lewat WhatsApp</p>
             </div>
             <button type="button" @click="tutup()" aria-label="Tutup" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-white/70">
@@ -100,12 +108,12 @@
             <div x-show="langkah === 'pilih'" class="flex flex-col gap-3 p-5">
                 <p class="text-[17px] font-semibold leading-snug">Hai! Mau langsung chat, atau dibantu pilih parfum dulu?</p>
                 @if ($wa)
-                    <a href="{{ \App\Support\WhatsApp::link('Halo Angelia Perfume, saya mau tanya parfum.') }}" target="_blank" rel="noopener"
+                    <a href="{{ \App\Support\WhatsApp::link("Halo {$brand}, saya mau tanya parfum.") }}" target="_blank" rel="noopener"
                        class="flex min-h-[64px] items-center gap-3 rounded-2xl border border-dusty-pink/60 px-4 py-3 transition-colors hover:bg-cream">
                         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/></svg>
                         <span class="flex flex-col">
                             <span class="font-semibold">Chat langsung di WhatsApp</span>
-                            <span class="text-sm text-ink-soft">Admin Angelia Perfume · {{ \App\Support\WhatsApp::display() }}</span>
+                            <span class="text-sm text-ink-soft">Admin {{ $brand }} · {{ \App\Support\WhatsApp::display() }}</span>
                         </span>
                     </a>
                 @else
@@ -189,10 +197,14 @@
     </section>
 
     {{-- Tombol bulat melayang di atas isi halaman, jadi diberi bayangan; tidak berdenyut --}}
-    <button type="button" x-ref="tombol" @click="bukaTutup()" :aria-expanded="buka.toString()" aria-expanded="false" aria-controls="tanya-angelia"
-            aria-label="Tanya Angelia Perfume"
+    <button type="button" x-ref="tombol" @click="bukaTutup()" :aria-expanded="buka.toString()" aria-expanded="false" aria-controls="tanya-toko"
+            aria-label="Tanya {{ $brand }}"
             class="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-cream shadow-lg ring-1 ring-dusty-pink/50 transition-transform duration-200 motion-safe:hover:scale-105">
-        <img x-show="!buka" src="{{ asset('apple-touch-icon.png') }}" alt="" width="64" height="64" class="h-full w-full object-cover">
+        @if ($angelia)
+            <img x-show="!buka" src="{{ asset('apple-touch-icon.png') }}" alt="" width="64" height="64" class="h-full w-full object-cover">
+        @else
+            <span x-show="!buka" aria-hidden="true" class="font-display text-3xl leading-none">{{ \App\Support\Brand::initial() }}</span>
+        @endif
         <svg x-show="buka" x-cloak aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
 </div>

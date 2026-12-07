@@ -23,7 +23,7 @@ class Setting extends Model
         'promo_aktif' => '1',
         'promo_label' => 'Promo untukmu',
         'promo_judul' => 'Voucher spesial segera hadir',
-        'promo_teks' => 'Nantikan voucher dan promo dari Angelia Perfume. Sambil menunggu, coba aroma favoritmu mulai 0,5 ml.',
+        'promo_teks' => 'Nantikan voucher dan promo dari kami. Sambil menunggu, coba aroma favoritmu mulai 0,5 ml.',
         'promo_catatan' => '*S&K berlaku',
         'promo_tombol' => 'Lihat katalog',
         'promo_tautan' => '/produk',

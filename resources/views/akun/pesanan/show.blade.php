@@ -143,7 +143,7 @@
                 </form>
             @endunless
 
-            @if ($wa = WhatsApp::link("Halo Angelia Perfume, saya mau tanya pesanan {$order->code}."))
+            @if ($wa = WhatsApp::link('Halo '.\App\Support\Brand::name().", saya mau tanya pesanan {$order->code}."))
                 <a href="{{ $wa }}" target="_blank" rel="noopener" class="inline-flex min-h-[44px] items-center justify-center text-[15px] font-semibold underline underline-offset-4">Tanya soal pesanan ini</a>
             @endif
         </aside>

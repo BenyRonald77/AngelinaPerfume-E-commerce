@@ -34,7 +34,7 @@
 
     <div class="label">
         <div class="row">
-            <h1>Angelia Perfume</h1>
+            <h1>{{ \App\Support\Brand::name() }}</h1>
             <p>{{ Waktu::tanggal($order->created_at) }}</p>
         </div>
         <p class="code">{{ $order->code }}</p>
@@ -49,7 +49,7 @@
         <p>{{ $order->addressOneLine() }}</p>
 
         <h2>Pengirim</h2>
-        <p>Angelia Perfume · WhatsApp {{ WhatsApp::display() }}</p>
+        <p>{{ \App\Support\Brand::name() }} · WhatsApp {{ WhatsApp::display() }}</p>
 
         <hr>
         <h2>Isi paket</h2>

@@ -37,6 +37,27 @@ class StorefrontTest extends TestCase
         $this->get('/produk')->assertOk()->assertSee('Belum ada produk yang cocok');
     }
 
+    public function test_store_name_comes_from_config_for_other_stores(): void
+    {
+        // Default: Angelia Perfume dengan logo gambar, banner, dan klaim reseller MYKONOS
+        $this->get('/')->assertOk()
+            ->assertSee('images/logo/angelia-perfume.webp')
+            ->assertSee('Reseller resmi MYKONOS')
+            ->assertSee('Shopee: angeliaperfume');
+
+        // Salinan lain (Central Pesona di VPS): nama sebagai teks, tanpa aset dan klaim Angelia
+        config(['toko.brand' => 'Central Pesona', 'toko.brand_short' => 'Pesona', 'toko.shopee_url' => null]);
+        $this->get('/')->assertOk()
+            ->assertSee('Central Pesona')
+            ->assertSee('Tanya Pesona')
+            ->assertDontSee('Angelia')
+            ->assertDontSee('images/logo/angelia-perfume.webp')
+            ->assertDontSee('images/banner/')
+            ->assertDontSee('Reseller resmi MYKONOS')
+            ->assertDontSee('Shopee:');
+        $this->get('/kebijakan-privasi')->assertOk()->assertSee('toko Central Pesona')->assertDontSee('Angelia');
+    }
+
     public function test_privacy_policy_is_linked_from_footer(): void
     {
         $this->get('/')->assertOk()->assertSee(route('privasi'));

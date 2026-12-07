@@ -18,7 +18,7 @@ class Overview extends Dashboard
 
     public function getSubheading(): ?string
     {
-        return 'Live e-commerce and order management system for the Shopee seller Angelia Perfume (https://angeliaperfume.com). '
+        return 'Live e-commerce and order management system for the Shopee seller '.\App\Support\Brand::name().' ('.config('app.url').'). '
             .'This reviewer account is read-only, and customer personal data is masked.';
     }
 

@@ -53,10 +53,10 @@ class OrderResource extends Resource
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->withCount('items')->with(['payment', 'shipment']))
             ->defaultSort('created_at', 'desc')
-            ->description('Orders placed on angeliaperfume.com. Stock is reserved when an order is placed; unpaid orders are cancelled automatically. '
+            ->description('Orders placed on '.parse_url((string) config('app.url'), PHP_URL_HOST).'. Stock is reserved when an order is placed; unpaid orders are cancelled automatically. '
                 .'Customer names are masked for privacy.')
             ->emptyStateHeading('No orders yet')
-            ->emptyStateDescription('Orders placed on angeliaperfume.com appear here.')
+            ->emptyStateDescription('Orders placed on '.parse_url((string) config('app.url'), PHP_URL_HOST).' appear here.')
             ->columns([
                 TextColumn::make('code')
                     ->label('Order')
