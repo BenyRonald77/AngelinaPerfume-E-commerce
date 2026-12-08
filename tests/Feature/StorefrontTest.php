@@ -46,9 +46,10 @@ class StorefrontTest extends TestCase
             ->assertSee('Shopee: angeliaperfume');
 
         // Salinan lain (Central Pesona di VPS): nama sebagai teks, tanpa aset dan klaim Angelia
-        config(['toko.brand' => 'Central Pesona', 'toko.brand_short' => 'Pesona', 'toko.shopee_url' => null]);
+        config(['toko.brand' => 'Central Pesona', 'toko.brand_short' => 'Pesona', 'toko.brand_tagline' => 'Perfume', 'toko.shopee_url' => null]);
         $this->get('/')->assertOk()
             ->assertSee('Central Pesona')
+            ->assertSee('Perfume</span>', false)
             ->assertSee('Tanya Pesona')
             ->assertDontSee('Angelia')
             ->assertDontSee('images/logo/angelia-perfume.webp')

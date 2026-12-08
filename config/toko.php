@@ -19,6 +19,8 @@ return [
     'brand' => env('STORE_NAME', 'Angelia Perfume'),
     // Nama pendek untuk tombol "Tanya ..." dan sapaan
     'brand_short' => env('STORE_SHORT_NAME', 'Angelia'),
+    // Baris kecil di bawah nama toko berupa teks (mis. "Perfume"); tidak dipakai logo gambar Angelia
+    'brand_tagline' => env('STORE_TAGLINE'),
 
     // Kosongkan SHOPEE_URL di .env toko yang tidak punya toko Shopee, tautannya disembunyikan
     'shopee_url' => env('SHOPEE_URL', 'https://shopee.co.id/angeliaperfume'),

@@ -68,6 +68,9 @@
                         @else
                             {{-- Toko lain belum punya logo gambar: nama toko sebagai teks --}}
                             <span class="block font-display text-[18px] leading-tight sm:text-[22px] xl:text-[28px] xl:leading-none">{{ $brand }}</span>
+                            @if ($tagline = Brand::tagline())
+                                <span class="mt-0.5 block text-[11px] font-semibold uppercase tracking-[0.3em] text-ink-soft xl:mt-1 xl:text-xs">{{ $tagline }}</span>
+                            @endif
                         @endif
                     </a>
 
@@ -188,7 +191,12 @@
                     @if (Brand::isAngelia())
                         <img src="{{ asset('images/logo/angelia-perfume.webp') }}" alt="{{ $brand }}" width="748" height="96" loading="lazy" class="h-9 w-auto self-start">
                     @else
-                        <span class="font-display text-[28px] leading-none">{{ $brand }}</span>
+                        <span class="flex flex-col gap-1">
+                            <span class="font-display text-[28px] leading-none">{{ $brand }}</span>
+                            @if ($tagline = Brand::tagline())
+                                <span class="text-xs font-semibold uppercase tracking-[0.3em] text-ink-soft">{{ $tagline }}</span>
+                            @endif
+                        </span>
                     @endif
                     <p class="text-[15px] text-ink-soft">Decant dan full size parfum original. Cairan asli tanpa tambahan alkohol, dipindahkan ke botol kaca dan disegel sebelum dikirim.</p>
                 </div>

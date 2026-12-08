@@ -30,6 +30,12 @@ final class Brand
         return self::name() === self::ANGELIA;
     }
 
+    /** Baris kecil di bawah nama toko berupa teks, mis. "Perfume"; null bila tidak diisi */
+    public static function tagline(): ?string
+    {
+        return filled(config('toko.brand_tagline')) ? (string) config('toko.brand_tagline') : null;
+    }
+
     public static function initial(): string
     {
         return mb_strtoupper(mb_substr(self::name(), 0, 1));
