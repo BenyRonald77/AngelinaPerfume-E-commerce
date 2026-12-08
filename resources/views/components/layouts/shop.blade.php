@@ -61,12 +61,13 @@
                 {{-- Tiga kolom di layar lebar: menu tepat di tengah layar, tidak terdorong oleh lebar kotak cari --}}
                 <div class="flex items-center justify-between gap-3 py-4 xl:grid xl:grid-cols-[1fr_auto_1fr]">
                     {{-- Logo toko dari desain Canva (font TAN Songbird, satu baris), dipakai sebagai gambar: lisensi font Canva tidak mencakup web font --}}
-                    <a href="{{ route('home') }}" class="shrink-0 py-2 xl:justify-self-start">
+                    {{-- Logo gambar tidak boleh menyusut; nama toko berupa teks boleh turun ke dua baris di HP supaya header tidak melebar --}}
+                    <a href="{{ route('home') }}" @class(['py-2 xl:justify-self-start', 'shrink-0' => Brand::isAngelia(), 'min-w-0' => ! Brand::isAngelia()])>
                         @if (Brand::isAngelia())
                             <img src="{{ asset('images/logo/angelia-perfume.webp') }}" alt="{{ $brand }}" width="748" height="96" class="h-[26px] w-auto xl:h-9">
                         @else
                             {{-- Toko lain belum punya logo gambar: nama toko sebagai teks --}}
-                            <span class="font-display text-[22px] leading-none xl:text-[28px]">{{ $brand }}</span>
+                            <span class="block font-display text-[18px] leading-tight sm:text-[22px] xl:text-[28px] xl:leading-none">{{ $brand }}</span>
                         @endif
                     </a>
 
