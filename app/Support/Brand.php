@@ -36,9 +36,12 @@ final class Brand
         return filled(config('toko.brand_tagline')) ? (string) config('toko.brand_tagline') : null;
     }
 
+    /** Huruf ikon chat: "PT Central Pesona Mandiri" menjadi "C" (awalan badan usaha dilewati) */
     public static function initial(): string
     {
-        return mb_strtoupper(mb_substr(self::name(), 0, 1));
+        $name = preg_replace('/^(PT|CV|UD)\.?\s+/i', '', trim(self::name()));
+
+        return mb_strtoupper(mb_substr($name, 0, 1));
     }
 
     public static function shopeeUrl(): ?string
