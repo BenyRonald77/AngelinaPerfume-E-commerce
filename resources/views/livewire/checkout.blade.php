@@ -1,6 +1,6 @@
 @php
     use App\Models\Setting;
-    use App\Services\Xendit;
+    use App\Support\PaymentGateway;
     use App\Support\Rupiah;
     use App\Support\WhatsApp;
 
@@ -173,9 +173,14 @@
 
             <p class="text-sm text-ink-soft">
                 Stok dikunci untukmu begitu pesanan dibuat. Bayar dalam {{ Setting::int('payment_window_hours') }} jam; lewat dari itu pesanan batal otomatis.
-                @if (Xendit::enabled())
+                @if (PaymentGateway::enabled())
                     Pembayaran lewat virtual account, e-wallet, atau QRIS.
                 @endif
+            </p>
+            <p class="text-sm text-ink-soft">
+                Dengan membuat pesanan, kamu menyetujui
+                <a href="{{ route('syarat') }}" target="_blank" class="font-semibold underline underline-offset-4">Syarat & Ketentuan</a> dan
+                <a href="{{ route('pengembalian') }}" target="_blank" class="font-semibold underline underline-offset-4">Kebijakan Pengembalian</a>.
             </p>
         </aside>
     </div>

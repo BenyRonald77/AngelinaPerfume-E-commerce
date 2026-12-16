@@ -274,4 +274,19 @@ class StorefrontTest extends TestCase
 
         return $product;
     }
+
+    public function test_store_policy_and_contact_pages_open(): void
+    {
+        $this->get('/syarat-ketentuan')->assertOk()->assertSee('Syarat & Ketentuan', false)->assertSee('Kebijakan Pengembalian');
+        $this->get('/kebijakan-pengembalian')->assertOk()->assertSee('1×24 jam')->assertSee('[JUMLAH HARI]');
+        $this->get('/kontak')->assertOk()->assertSee('[EMAIL TOKO]')->assertSee('[ALAMAT TOKO]');
+
+        Setting::put('kontak_email', 'halo@contoh.test');
+        Setting::put('kontak_alamat', "Jl. Mawar 1\nSleman");
+        Setting::put('refund_hari', '3');
+
+        $this->get('/kontak')->assertOk()->assertSee('mailto:halo@contoh.test', false)->assertSee('Jl. Mawar 1<br />', false)->assertDontSee('[EMAIL TOKO]');
+        $this->get('/kebijakan-pengembalian')->assertSee('paling lambat 3 hari kerja')->assertDontSee('[JUMLAH HARI]');
+        $this->get('/')->assertSee(route('syarat'))->assertSee(route('pengembalian'))->assertSee(route('kontak'));
+    }
 }

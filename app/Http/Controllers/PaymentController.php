@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Services\OrderService;
-use App\Services\Xendit;
+use App\Support\PaymentGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,11 +18,11 @@ class PaymentController extends Controller
 
         return view('pesanan.bayar', [
             'order' => $order->load(['items', 'payment', 'shipment']),
-            'xenditEnabled' => Xendit::enabled(),
+            'gateway' => PaymentGateway::active(),
         ]);
     }
 
-    /** Membuka halaman bayar Xendit; invoice dibuat ulang bila sebelumnya gagal */
+    /** Membuka halaman bayar gateway (Midtrans/Xendit); dibuat ulang bila sebelumnya gagal */
     public function pay(Request $request, Order $order, OrderService $orders): RedirectResponse
     {
         abort_unless($order->user_id === $request->user()->id, 404);

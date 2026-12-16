@@ -29,6 +29,14 @@ class Setting extends Model
         'promo_tautan' => '/produk',
     ];
 
+    /** Kontak toko untuk halaman Kontak, Syarat & Ketentuan, dan Kebijakan Pengembalian; kosong = placeholder */
+    public const CONTACT_DEFAULTS = [
+        'kontak_email' => '',
+        'kontak_alamat' => '',
+        'kontak_jam' => '',
+        'refund_hari' => '',
+    ];
+
     protected $primaryKey = 'key';
 
     public $incrementing = false;
@@ -41,13 +49,21 @@ class Setting extends Model
     {
         $all = Cache::rememberForever('settings', fn () => self::query()->pluck('value', 'key')->all());
 
-        return $all[$key] ?? $default ?? self::DEFAULTS[$key] ?? self::PROMO_DEFAULTS[$key] ?? null;
+        return $all[$key] ?? $default ?? self::DEFAULTS[$key] ?? self::PROMO_DEFAULTS[$key] ?? self::CONTACT_DEFAULTS[$key] ?? null;
     }
 
     public static function put(string $key, ?string $value): void
     {
         self::updateOrCreate(['key' => $key], ['value' => $value]);
         Cache::forget('settings');
+    }
+
+    /** Nilai pengaturan, atau placeholder bertanda kurung siku selama belum diisi admin (aturan bisnis 9) */
+    public static function orPlaceholder(string $key, string $placeholder): string
+    {
+        $value = trim((string) self::get($key));
+
+        return $value !== '' ? $value : $placeholder;
     }
 
     public static function int(string $key): int

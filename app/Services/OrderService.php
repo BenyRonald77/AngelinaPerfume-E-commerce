@@ -13,9 +13,10 @@ use App\Models\ProductVariant;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\OrderStatusChanged;
-use App\Support\Promo;
 use App\Shipping\ShippingOption;
 use App\Shipping\ShippingProvider;
+use App\Support\PaymentGateway;
+use App\Support\Promo;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -31,6 +32,7 @@ class OrderService
         private CartService $cart,
         private ShippingProvider $shipping,
         private Xendit $xendit,
+        private Midtrans $midtrans,
     ) {}
 
     /**
@@ -141,16 +143,26 @@ class OrderService
         return $order;
     }
 
-    /** Membuat (atau membuat ulang) invoice Xendit; gagal tidak membatalkan pesanan */
+    /**
+     * Membuat halaman bayar di gateway yang aktif (Midtrans Snap atau invoice Xendit); gagal tidak membatalkan pesanan.
+     * Halaman bayar yang sudah ada dipakai ulang selama gatewaynya sama.
+     */
     public function createInvoice(Order $order): void
     {
-        if (! Xendit::enabled() || ! $order->isAwaitingPayment() || $order->payment?->invoice_url) {
+        $gateway = PaymentGateway::active();
+        if ($gateway === null || ! $order->isAwaitingPayment() || ! $order->payment
+            || ($order->payment->invoice_url && in_array($order->payment->gateway, [$gateway, null], true))) {
             return;
         }
 
         try {
-            $invoice = $this->xendit->createInvoice($order);
-            $order->payment->update(['xendit_invoice_id' => $invoice['id'], 'invoice_url' => $invoice['invoice_url']]);
+            if ($gateway === PaymentGateway::MIDTRANS) {
+                $snap = $this->midtrans->createTransaction($order);
+                $order->payment->update(['gateway' => $gateway, 'gateway_ref' => $snap['token'], 'invoice_url' => $snap['redirect_url']]);
+            } else {
+                $invoice = $this->xendit->createInvoice($order);
+                $order->payment->update(['gateway' => $gateway, 'xendit_invoice_id' => $invoice['id'], 'invoice_url' => $invoice['invoice_url']]);
+            }
         } catch (Throwable $e) {
             report($e);
         }

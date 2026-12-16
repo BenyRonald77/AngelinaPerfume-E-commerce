@@ -16,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
 
         // Webhook Xendit diverifikasi lewat x-callback-token, bukan token CSRF
-        $middleware->validateCsrfTokens(except: ['webhooks/xendit']);
+        $middleware->validateCsrfTokens(except: ['webhooks/xendit', 'webhooks/midtrans']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

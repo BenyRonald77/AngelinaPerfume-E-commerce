@@ -28,14 +28,14 @@
             </dl>
 
             @if ($status === OrderStatus::MenungguPembayaran)
-                @if ($xenditEnabled)
+                @if ($gateway)
                     <form method="post" action="{{ route('pesanan.bayar.mulai', $order) }}" class="flex flex-col gap-3">
                         @csrf
                         <button type="submit" class="btn-primary h-14 w-full">Bayar sekarang</button>
-                        <p class="text-sm text-ink-soft">Kamu diarahkan ke halaman pembayaran Xendit: virtual account bank, e-wallet, atau QRIS. Setelah bayar, status pesanan berubah otomatis dalam beberapa menit.</p>
+                        <p class="text-sm text-ink-soft">Kamu diarahkan ke halaman pembayaran {{ \App\Support\PaymentGateway::label($gateway) }}: virtual account bank, e-wallet, atau QRIS. Setelah bayar, status pesanan berubah otomatis dalam beberapa menit.</p>
                     </form>
                 @else
-                    {{-- Kunci Xendit belum dipasang: pembayaran dikonfirmasi admin secara manual --}}
+                    {{-- Kunci gateway belum dipasang: pembayaran dikonfirmasi admin secara manual --}}
                     <div class="card-dashed flex flex-col items-start gap-3 p-5">
                         <p class="text-[15px]">Pembayaran online sedang disiapkan. Hubungi admin via WhatsApp dan sebutkan kode pesanan untuk mendapatkan cara pembayaran. Stok sudah kami simpan untukmu sampai batas bayar.</p>
                         @if ($wa = WhatsApp::link('Halo '.\App\Support\Brand::name().", saya mau bayar pesanan {$order->code} sebesar ".Rupiah::format($order->total).'.'))

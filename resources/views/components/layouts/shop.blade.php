@@ -218,12 +218,18 @@
                         @if ($shopee = Brand::shopeeUrl())
                             <a class="py-1.5 hover:underline" href="{{ $shopee }}" rel="noopener" target="_blank">Shopee: {{ basename($shopee) }}</a>
                         @endif
+                        <a class="py-1.5 hover:underline" href="{{ route('kontak') }}">Alamat dan email</a>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <span class="pb-1 font-bold">Informasi</span>
+                        <a class="py-1.5 hover:underline" href="{{ route('syarat') }}">Syarat & Ketentuan</a>
+                        <a class="py-1.5 hover:underline" href="{{ route('pengembalian') }}">Kebijakan Pengembalian</a>
+                        <a class="py-1.5 hover:underline" href="{{ route('privasi') }}">Kebijakan Privasi</a>
                     </div>
                 </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-ink/15 pt-4 text-sm text-ink-soft">
-                <p>© {{ now()->year }} {{ $brand }}</p>
-                <a class="inline-flex min-h-[44px] items-center hover:underline" href="{{ route('privasi') }}">Kebijakan Privasi</a>
+                <p class="py-3">© {{ now()->year }} {{ $brand }}</p>
             </div>
         </div>
     </footer>

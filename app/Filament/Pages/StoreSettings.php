@@ -39,6 +39,7 @@ class StoreSettings extends Page
         $this->form->fill([
             ...collect(Setting::DEFAULTS)->mapWithKeys(fn ($default, $key) => [$key => Setting::int($key)])->all(),
             ...collect(Setting::PROMO_DEFAULTS)->mapWithKeys(fn ($default, $key) => [$key => Setting::get($key)])->all(),
+            ...collect(Setting::CONTACT_DEFAULTS)->mapWithKeys(fn ($default, $key) => [$key => Setting::get($key)])->all(),
             'promo_aktif' => Setting::get('promo_aktif') === '1',
         ]);
     }
@@ -69,6 +70,19 @@ class StoreSettings extends Page
                             ->suffix('botol')
                             ->numeric()->integer()->minValue(0)->required()
                             ->helperText('Halaman produk menampilkan "Sisa sedikit" di bawah angka ini.'),
+                    ]),
+                Section::make('Kontak & kebijakan toko')
+                    ->description('Tampil di halaman Kontak, Syarat & Ketentuan, dan Kebijakan Pengembalian. Kolom yang kosong tampil sebagai [placeholder].')
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('kontak_email')->label('Email toko')->email()->maxLength(120),
+                        TextInput::make('kontak_jam')->label('Jam operasional')->maxLength(120)->placeholder('Senin–Sabtu, 09.00–17.00 WIB'),
+                        Textarea::make('kontak_alamat')->label('Alamat usaha')->rows(3)->maxLength(300)->columnSpanFull(),
+                        TextInput::make('refund_hari')
+                            ->label('Lama pengembalian dana')
+                            ->suffix('hari kerja')
+                            ->numeric()->integer()->minValue(1)->maxValue(30)
+                            ->helperText('Dipakai di Kebijakan Pengembalian: dana dikembalikan paling lambat sekian hari kerja setelah komplain disetujui.'),
                     ]),
                 Section::make('Pop-up promo')
                     ->description('Tab di tepi kiri toko yang terbuka sekali untuk pengunjung baru. Tulis hanya promo yang benar-benar berlaku.')
@@ -106,7 +120,7 @@ class StoreSettings extends Page
         foreach ($this->form->getState() as $key => $value) {
             Setting::put($key, match (true) {
                 $key === 'promo_aktif' => $value ? '1' : '0',
-                array_key_exists($key, Setting::PROMO_DEFAULTS) => trim((string) $value),
+                array_key_exists($key, Setting::PROMO_DEFAULTS), array_key_exists($key, Setting::CONTACT_DEFAULTS) => trim((string) $value),
                 default => (string) (int) $value,
             });
         }

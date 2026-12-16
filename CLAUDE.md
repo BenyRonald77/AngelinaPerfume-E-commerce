@@ -36,6 +36,7 @@ Laravel 12 (PHP 8.2+), MySQL/MariaDB, Filament (panel admin di `/admin`), Blade 
 ## Keputusan yang masih terbuka (jangan diasumsikan)
 - **Ongkir/kurir**: perusahaan menolak Biteship berbayar. Pilihan: Biteship Starter (Rp0 sampai 100 kiriman/bulan), tabel ongkir manual per provinsi + admin mengetik resi, atau API langsung J&T/JNE. Buat modul ongkir sebagai interface/driver yang bisa diganti; mulai dengan **tabel ongkir manual**.
 - **Xendit**: selama pengembangan memakai akun perusahaan developer dalam mode test; saat rilis akun atas nama toko. Kunci hanya di `.env`.
+- **Midtrans** (gateway yang dipilih klien, Desember 2026): Snap mode redirect (`App\Services\Midtrans`), notifikasi di `/webhooks/midtrans` dengan signature SHA512. `App\Support\PaymentGateway` memilih Midtrans bila `MIDTRANS_SERVER_KEY` terisi, lalu Xendit, lalu konfirmasi manual. Sandbox selama uji (`MIDTRANS_IS_PRODUCTION=false`). Halaman Syarat & Ketentuan, Kebijakan Pengembalian, dan Kontak (syarat review Midtrans) membaca email, alamat, jam, dan lama refund dari Pengaturan toko → Kontak & kebijakan toko; kosong tampil `[placeholder]`.
 - COD, gratis ongkir, jam kirim/operasional, kurir pengganti SPX Hemat, sinkron stok dengan Shopee (arah sinkron belum diputuskan). Lihat "Pertanyaan terbuka" di PRD.
 - **Shopee Open Platform**: akun developer atas nama perusahaan developer (PT) dengan Gmail perusahaan, jenis akun Third-party Partner Platform; toko klien terhubung lewat otorisasi pemilik toko. Kunci hanya di `.env`.
 

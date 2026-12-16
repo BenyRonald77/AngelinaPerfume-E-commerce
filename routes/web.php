@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\PrintOrderController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
@@ -17,6 +18,9 @@ Route::get('/produk/{product:slug}', [ProductController::class, 'show'])->name('
 Route::get('/merek', [BrandController::class, 'index'])->name('merek');
 
 Route::view('/kebijakan-privasi', 'kebijakan-privasi')->name('privasi');
+Route::view('/syarat-ketentuan', 'syarat-ketentuan')->name('syarat');
+Route::view('/kebijakan-pengembalian', 'kebijakan-pengembalian')->name('pengembalian');
+Route::view('/kontak', 'kontak')->name('kontak');
 
 // Keranjang boleh diisi tamu (F3); checkout wajib akun terverifikasi (aturan bisnis 5)
 Route::get('/keranjang', [CartController::class, 'index'])->name('keranjang');
@@ -43,5 +47,6 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::post('/webhooks/xendit', XenditWebhookController::class)->name('webhooks.xendit');
+Route::post('/webhooks/midtrans', MidtransWebhookController::class)->name('webhooks.midtrans');
 
 require __DIR__.'/auth.php';

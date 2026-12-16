@@ -213,6 +213,69 @@ class CheckoutFlowTest extends TestCase
         Http::assertSent(fn ($request) => $request['external_id'] === $order->code && $request['amount'] === $order->total);
     }
 
+    public function test_pay_button_redirects_to_midtrans_snap(): void
+    {
+        config(['services.midtrans.server_key' => 'SB-Mid-server-uji', 'services.xendit.secret_key' => 'xnd_development_uji']);
+        Http::fake(['app.sandbox.midtrans.com/snap/v1/transactions' => Http::response(['token' => 'snap-123', 'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v4/redirection/snap-123'], 201)]);
+
+        $order = $this->placeOrder();
+
+        // Midtrans didahulukan bila kuncinya terpasang
+        $this->assertSame('midtrans', $order->payment()->value('gateway'));
+        $this->assertSame('snap-123', $order->payment()->value('gateway_ref'));
+        $this->post("/pesanan/{$order->code}/bayar")->assertRedirect('https://app.sandbox.midtrans.com/snap/v4/redirection/snap-123');
+        Http::assertSent(function ($request) use ($order) {
+            $items = collect($request['item_details']);
+
+            return $request['transaction_details'] === ['order_id' => $order->code, 'gross_amount' => $order->total]
+                && $items->sum(fn ($i) => $i['price'] * $i['quantity']) === $order->total
+                && $items->every(fn ($i) => mb_strlen($i['name']) <= 50);
+        });
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'xendit'));
+    }
+
+    public function test_midtrans_notification_marks_order_paid(): void
+    {
+        config(['services.midtrans.server_key' => 'SB-Mid-server-uji']);
+        Http::fake(['app.sandbox.midtrans.com/*' => Http::response(['token' => 't', 'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v4/redirection/t'], 201)]);
+        $order = $this->placeOrder();
+        $gross = $order->total.'.00';
+        $sign = fn (string $status) => hash('sha512', $order->code.$status.$gross.'SB-Mid-server-uji');
+        $payload = ['order_id' => $order->code, 'status_code' => '200', 'gross_amount' => $gross, 'transaction_status' => 'settlement', 'payment_type' => 'bank_transfer'];
+
+        $this->postJson('/webhooks/midtrans', [...$payload, 'signature_key' => 'palsu'])->assertUnauthorized();
+        $this->assertSame(OrderStatus::MenungguPembayaran, $order->fresh()->status);
+
+        $this->postJson('/webhooks/midtrans', [...$payload, 'transaction_status' => 'pending', 'status_code' => '201', 'signature_key' => $sign('201')])->assertOk();
+        $this->assertSame(OrderStatus::MenungguPembayaran, $order->fresh()->status);
+
+        $this->postJson('/webhooks/midtrans', [...$payload, 'signature_key' => $sign('200')])->assertOk();
+        $order->refresh();
+        $this->assertSame(OrderStatus::Lunas, $order->status);
+        $this->assertSame('paid', $order->payment->status);
+        $this->assertSame('Midtrans bank transfer', $order->payment->method);
+
+        // Notifikasi berulang tidak mengubah apa pun
+        $this->postJson('/webhooks/midtrans', [...$payload, 'signature_key' => $sign('200')])->assertOk();
+        $this->assertSame(OrderStatus::Lunas, $order->fresh()->status);
+    }
+
+    public function test_midtrans_expire_notification_cancels_order(): void
+    {
+        config(['services.midtrans.server_key' => 'SB-Mid-server-uji']);
+        Http::fake(['app.sandbox.midtrans.com/*' => Http::response(['token' => 't', 'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v4/redirection/t'], 201)]);
+        $order = $this->placeOrder();
+        $gross = $order->total.'.00';
+
+        $this->postJson('/webhooks/midtrans', [
+            'order_id' => $order->code, 'status_code' => '407', 'gross_amount' => $gross, 'transaction_status' => 'expire',
+            'signature_key' => hash('sha512', $order->code.'407'.$gross.'SB-Mid-server-uji'),
+        ])->assertOk();
+
+        $this->assertSame(OrderStatus::Kedaluwarsa, $order->fresh()->status);
+        $this->assertSame(10, $this->decant->fresh()->stock);
+    }
+
     public function test_full_status_flow_and_buyer_confirmation(): void
     {
         $order = $this->placeOrder();
