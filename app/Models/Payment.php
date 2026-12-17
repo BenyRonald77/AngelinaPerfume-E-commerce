@@ -13,12 +13,13 @@ class Payment extends Model
 
     public const EXPIRED = 'expired';
 
-    protected $fillable = ['order_id', 'gateway', 'xendit_invoice_id', 'gateway_ref', 'invoice_url', 'method', 'amount', 'status', 'paid_at', 'note'];
+    protected $fillable = ['order_id', 'gateway', 'xendit_invoice_id', 'gateway_ref', 'invoice_url', 'qris_payload', 'qris_png', 'method', 'amount', 'unique_code', 'status', 'paid_at', 'note'];
 
     protected function casts(): array
     {
         return [
             'amount' => 'integer',
+            'unique_code' => 'integer',
             'paid_at' => 'datetime',
         ];
     }

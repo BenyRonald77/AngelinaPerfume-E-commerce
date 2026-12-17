@@ -173,7 +173,9 @@
 
             <p class="text-sm text-ink-soft">
                 Stok dikunci untukmu begitu pesanan dibuat. Bayar dalam {{ Setting::int('payment_window_hours') }} jam; lewat dari itu pesanan batal otomatis.
-                @if (PaymentGateway::enabled())
+                @if (($pg = PaymentGateway::for(auth()->user())) === PaymentGateway::NOTIVGO)
+                    Pembayaran lewat QRIS dari aplikasi bank atau e-wallet apa pun.
+                @elseif ($pg)
                     Pembayaran lewat virtual account, e-wallet, atau QRIS.
                 @endif
             </p>

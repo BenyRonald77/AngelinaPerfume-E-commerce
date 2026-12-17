@@ -48,6 +48,16 @@ return [
         'is_production' => (bool) env('MIDTRANS_IS_PRODUCTION', false),
     ],
 
+    // NotivGo: QRIS dinamis dari QRIS statis toko + notifikasi uang masuk dari HP toko.
+    // test_emails terisi = QRIS hanya muncul untuk akun-akun itu (masa uji); kosong = semua pembeli.
+    'notivgo' => [
+        'api_key' => env('NOTIVGO_API_KEY'),
+        'webhook_secret' => env('NOTIVGO_WEBHOOK_SECRET'),
+        'qris_id' => env('NOTIVGO_QRIS_ID'),
+        'test_emails' => env('NOTIVGO_TEST_EMAILS'),
+        'base_url' => env('NOTIVGO_BASE_URL', 'https://portal.notivgo.com'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

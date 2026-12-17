@@ -22,7 +22,9 @@
         ['Pesanan dan pembayaran', [
             'Stok dikunci untukmu begitu pesanan dibuat.',
             "Pesanan harus dibayar dalam {$jam} jam. Lewat dari itu, pesanan batal otomatis dan stok kembali.",
-            'Pembayaran online diproses oleh '.e(PaymentGateway::label()).' (virtual account bank, e-wallet, QRIS, dan metode lain yang tersedia di halaman pembayaran). Website ini tidak menyimpan data kartu.',
+            PaymentGateway::active() === PaymentGateway::NOTIVGO
+                ? 'Pembayaran lewat QRIS: scan kode QR di halaman pembayaran dari aplikasi bank atau e-wallet apa pun. Nominal sudah terisi, termasuk potongan kode unik beberapa rupiah.'
+                : 'Pembayaran online diproses oleh '.e(PaymentGateway::label()).' (virtual account bank, e-wallet, QRIS, dan metode lain yang tersedia di halaman pembayaran). Website ini tidak menyimpan data kartu.',
             'Status pesanan berubah menjadi Lunas otomatis setelah pembayaran diterima, dan kamu mendapat email konfirmasi.',
         ]],
         ['Pengiriman', [

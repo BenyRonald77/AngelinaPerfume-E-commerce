@@ -6,6 +6,7 @@ use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MidtransWebhookController;
+use App\Http\Controllers\NotivGoWebhookController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
@@ -30,6 +31,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('/checkout', 'checkout')->name('checkout');
     Route::get('/pesanan/{order}/bayar', [PaymentController::class, 'show'])->name('pesanan.bayar');
     Route::post('/pesanan/{order}/bayar', [PaymentController::class, 'pay'])->name('pesanan.bayar.mulai');
+    Route::get('/pesanan/{order}/status', [PaymentController::class, 'status'])->middleware('throttle:30,1')->name('pesanan.status');
 
     Route::get('/akun/pesanan', [AccountOrderController::class, 'index'])->name('akun.pesanan');
     Route::get('/akun/pesanan/{order}', [AccountOrderController::class, 'show'])->name('akun.pesanan.show');
@@ -48,5 +50,6 @@ Route::middleware('auth')->group(function () {
 
 Route::post('/webhooks/xendit', XenditWebhookController::class)->name('webhooks.xendit');
 Route::post('/webhooks/midtrans', MidtransWebhookController::class)->name('webhooks.midtrans');
+Route::post('/webhooks/notivgo', NotivGoWebhookController::class)->name('webhooks.notivgo');
 
 require __DIR__.'/auth.php';

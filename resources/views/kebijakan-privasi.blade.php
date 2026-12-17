@@ -14,7 +14,9 @@
             'Menghubungi kamu bila ada kendala pada pesanan.',
         ]],
         ['Pihak yang menerima data', [
-            'Penyedia pembayaran, saat pembayaran online tersedia: data pesanan dan kontak dikirim ke '.\App\Support\PaymentGateway::label().'. Website ini tidak menyimpan data kartu.',
+            \App\Support\PaymentGateway::active() === \App\Support\PaymentGateway::NOTIVGO
+                ? 'Layanan pembuat kode QRIS (NotivGo): kode pesanan dan nominal pembayaran. Data kontakmu tidak dikirim.'
+                : 'Penyedia pembayaran, saat pembayaran online tersedia: data pesanan dan kontak dikirim ke '.\App\Support\PaymentGateway::label().'. Website ini tidak menyimpan data kartu.',
             'Kurir: nama, nomor HP, dan alamat penerima, untuk mengantar paket.',
             'Penyedia layanan yang menjalankan website dan email kami.',
             'Pengelola teknis website, PT Jogja Creative Production, sebatas untuk membangun dan merawat website.',

@@ -5,6 +5,10 @@
     use App\Support\WhatsApp;
 
     $status = $order->status;
+    $payment = $order->payment;
+    // QRIS NotivGo: pembeli membayar nominal unik (total dikurangi kode unik, ditanggung toko)
+    $qris = $gateway === \App\Support\PaymentGateway::NOTIVGO && $status === OrderStatus::MenungguPembayaran && $payment;
+    $bayar = $qris && $payment->unique_code > 0 ? $payment->amount : $order->total;
 @endphp
 
 <x-layouts.shop :title="'Pembayaran '.$order->code">
@@ -21,14 +25,50 @@
             </div>
 
             <dl class="flex flex-col gap-2 rounded-2xl bg-cream p-5 text-[15px]">
-                <div class="flex justify-between gap-4"><dt>Total bayar</dt><dd class="text-2xl font-bold">{{ Rupiah::format($order->total) }}</dd></div>
+                <div class="flex justify-between gap-4"><dt>Total bayar</dt><dd class="text-2xl font-bold">{{ Rupiah::format($bayar) }}</dd></div>
+                @if ($bayar !== $order->total)
+                    <p class="text-sm text-ink-soft">Total pesanan {{ Rupiah::format($order->total) }} dikurangi kode unik {{ Rupiah::format($payment->unique_code) }} agar pembayaranmu langsung dikenali.</p>
+                @endif
                 @if ($status === OrderStatus::MenungguPembayaran && $order->payment_due_at)
                     <div class="flex flex-wrap justify-between gap-x-4"><dt>Bayar sebelum</dt><dd class="font-semibold">{{ Waktu::lengkap($order->payment_due_at) }}</dd></div>
                 @endif
             </dl>
 
             @if ($status === OrderStatus::MenungguPembayaran)
-                @if ($gateway)
+                @if ($qris && $payment->qris_payload)
+                    <div x-data="{
+                            cek: false,
+                            async muat(manual = false) {
+                                if (manual) this.cek = true;
+                                try {
+                                    const r = await fetch(@js(route('pesanan.status', $order)) + (manual ? '?cek=1' : ''), { headers: { Accept: 'application/json' } });
+                                    const d = await r.json();
+                                    if (d.status !== @js(OrderStatus::MenungguPembayaran->value)) location.reload();
+                                } catch (e) {}
+                                if (manual) setTimeout(() => this.cek = false, 3000);
+                            },
+                         }"
+                         x-init="setInterval(() => muat(), 5000)"
+                         class="flex flex-col items-center gap-4 rounded-2xl border border-dusty-pink p-5 text-center">
+                        <p class="text-[15px] font-semibold">Scan QRIS ini dari aplikasi bank atau e-wallet apa pun</p>
+                        @if ($payment->qris_png)
+                            <img src="data:image/png;base64,{{ $payment->qris_png }}" alt="Kode QRIS pembayaran {{ $order->code }} sebesar {{ Rupiah::format($bayar) }}"
+                                 width="280" height="280" class="h-[280px] w-[280px] rounded-xl bg-white p-2 [image-rendering:pixelated]">
+                        @endif
+                        <p class="text-sm text-ink-soft">Nominal sudah terisi otomatis: <span class="font-bold text-ink">{{ Rupiah::format($bayar) }}</span>. Pastikan nominal di aplikasimu sama persis.</p>
+                        <p class="text-sm text-ink-soft">Halaman ini berubah sendiri setelah pembayaran diterima, biasanya kurang dari 1 menit.</p>
+                        <button type="button" @click="muat(true)" :disabled="cek" class="btn-outline h-12 w-full">
+                            <span x-show="! cek">Saya sudah bayar, cek status</span>
+                            <span x-show="cek" x-cloak>Mengecek…</span>
+                        </button>
+                    </div>
+                @elseif ($qris)
+                    <form method="post" action="{{ route('pesanan.bayar.mulai', $order) }}" class="flex flex-col gap-3">
+                        @csrf
+                        <button type="submit" class="btn-primary h-14 w-full">Tampilkan kode QRIS</button>
+                        <p class="text-sm text-ink-soft">Kode QRIS belum berhasil dibuat. Tekan tombol di atas untuk mencoba lagi.</p>
+                    </form>
+                @elseif ($gateway)
                     <form method="post" action="{{ route('pesanan.bayar.mulai', $order) }}" class="flex flex-col gap-3">
                         @csrf
                         <button type="submit" class="btn-primary h-14 w-full">Bayar sekarang</button>

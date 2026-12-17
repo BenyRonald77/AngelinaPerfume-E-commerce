@@ -33,6 +33,7 @@ class OrderService
         private ShippingProvider $shipping,
         private Xendit $xendit,
         private Midtrans $midtrans,
+        private NotivGo $notivgo,
     ) {}
 
     /**
@@ -144,28 +145,57 @@ class OrderService
     }
 
     /**
-     * Membuat halaman bayar di gateway yang aktif (Midtrans Snap atau invoice Xendit); gagal tidak membatalkan pesanan.
-     * Halaman bayar yang sudah ada dipakai ulang selama gatewaynya sama.
+     * Menyiapkan pembayaran di gateway untuk pembeli ini: QRIS NotivGo (nominal unik), Midtrans Snap, atau invoice Xendit.
+     * Gagal tidak membatalkan pesanan; pembeli bisa mencoba lagi dari halaman bayar. Yang sudah ada dipakai ulang.
      */
     public function createInvoice(Order $order): void
     {
-        $gateway = PaymentGateway::active();
-        if ($gateway === null || ! $order->isAwaitingPayment() || ! $order->payment
-            || ($order->payment->invoice_url && in_array($order->payment->gateway, [$gateway, null], true))) {
+        $order->loadMissing(['payment', 'user']);
+        $gateway = PaymentGateway::for($order->user);
+        $payment = $order->payment;
+        if ($gateway === null || ! $order->isAwaitingPayment() || ! $payment) {
+            return;
+        }
+
+        $ready = $gateway === PaymentGateway::NOTIVGO ? filled($payment->qris_payload) : filled($payment->invoice_url);
+        if ($ready && in_array($payment->gateway, [$gateway, null], true)) {
             return;
         }
 
         try {
-            if ($gateway === PaymentGateway::MIDTRANS) {
-                $snap = $this->midtrans->createTransaction($order);
-                $order->payment->update(['gateway' => $gateway, 'gateway_ref' => $snap['token'], 'invoice_url' => $snap['redirect_url']]);
-            } else {
-                $invoice = $this->xendit->createInvoice($order);
-                $order->payment->update(['gateway' => $gateway, 'xendit_invoice_id' => $invoice['id'], 'invoice_url' => $invoice['invoice_url']]);
-            }
+            match ($gateway) {
+                PaymentGateway::NOTIVGO => $this->createQris($order),
+                PaymentGateway::MIDTRANS => $this->createSnap($order),
+                default => $this->createXenditInvoice($order),
+            };
         } catch (Throwable $e) {
             report($e);
         }
+    }
+
+    private function createQris(Order $order): void
+    {
+        $payment = $order->payment;
+        // Kode unik dipertahankan saat QR dibuat ulang, supaya nominal yang sudah dilihat pembeli tidak berubah
+        $code = $payment->gateway === PaymentGateway::NOTIVGO && $payment->unique_code > 0
+            ? $payment->unique_code
+            : NotivGo::uniqueCode($order->total);
+        $payment->update(['gateway' => PaymentGateway::NOTIVGO, 'unique_code' => $code, 'amount' => $order->total - $code]);
+
+        $qris = $this->notivgo->generate($order, $payment->amount);
+        $payment->update(['gateway_ref' => $qris['ref'], 'qris_payload' => $qris['payload'], 'qris_png' => $qris['png']]);
+    }
+
+    private function createSnap(Order $order): void
+    {
+        $snap = $this->midtrans->createTransaction($order);
+        $order->payment->update(['gateway' => PaymentGateway::MIDTRANS, 'gateway_ref' => $snap['token'], 'invoice_url' => $snap['redirect_url']]);
+    }
+
+    private function createXenditInvoice(Order $order): void
+    {
+        $invoice = $this->xendit->createInvoice($order);
+        $order->payment->update(['gateway' => PaymentGateway::XENDIT, 'xendit_invoice_id' => $invoice['id'], 'invoice_url' => $invoice['invoice_url']]);
     }
 
     /**

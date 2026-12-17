@@ -11,6 +11,7 @@ use App\Livewire\Checkout;
 use App\Models\Address;
 use App\Models\Category;
 use App\Models\GiftRule;
+use App\Models\NotivGoEvent;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductAroma;
@@ -21,11 +22,13 @@ use App\Models\Size;
 use App\Models\User;
 use App\Notifications\OrderStatusChanged;
 use App\Services\OrderWorkflow;
+use App\Support\Rupiah;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use InvalidArgumentException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -276,6 +279,107 @@ class CheckoutFlowTest extends TestCase
         $this->assertSame(10, $this->decant->fresh()->stock);
     }
 
+    public function test_notivgo_qris_only_for_test_accounts_with_unique_amount(): void
+    {
+        $this->enableNotivGo('penguji@contoh.test');
+        Http::fake(['portal.notivgo.com/v1/generate' => Http::response(['generate_id' => 'g1', 'order_id' => 'o1', 'qris_payload' => '000201QRIS', 'qris_png_base64' => 'iVBORw0KGgo='], 201)]);
+
+        // Pembeli biasa tidak melihat QRIS selama masa uji
+        $order = $this->placeOrder();
+        $this->assertNull($order->payment()->value('qris_payload'));
+        Http::assertNothingSent();
+
+        $order = $this->placeOrder('penguji@contoh.test');
+        $payment = $order->payment()->first();
+        $this->assertSame('notivgo', $payment->gateway);
+        $this->assertSame('000201QRIS', $payment->qris_payload);
+        $this->assertGreaterThanOrEqual(1, $payment->unique_code);
+        $this->assertSame($order->total - $payment->unique_code, $payment->amount);
+        Http::assertSent(fn ($r) => $r['order_ref'] === $order->code && $r['amount'] === $payment->amount && $r['create_order'] === true && $r['qris_id'] === 'qris-uji');
+
+        $this->get("/pesanan/{$order->code}/bayar")->assertOk()
+            ->assertSee('data:image/png;base64,iVBORw0KGgo=', false)
+            ->assertSee(Rupiah::format($payment->amount));
+    }
+
+    public function test_notivgo_webhook_matches_unique_amount(): void
+    {
+        $this->enableNotivGo('');
+        Http::fake(['portal.notivgo.com/*' => Http::response(['order_id' => 'o1', 'qris_payload' => '000201QRIS'], 201)]);
+        $order = $this->placeOrder();
+        $amount = $order->payment()->value('amount');
+        $event = fn (string $id, int $amt, string $dir = 'in') => ['event' => 'notification.forwarded', 'event_id' => $id, 'amount' => $amt, 'direction' => $dir, 'app_name' => 'DANA', 'captured_at' => now()->getTimestampMs()];
+
+        $this->call('POST', '/webhooks/notivgo', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_TIMESTAMP' => (string) time(), 'HTTP_X_NONCE' => 'n', 'HTTP_X_SIGNATURE' => 'sha256=palsu'], json_encode($event('e0', $amount)))
+            ->assertUnauthorized();
+        $this->notivgoPost($event('e1', $amount), time() - 600)->assertUnauthorized()->assertJson(['error' => 'clock_skew']);
+        $this->notivgoPost(['event' => 'webhook.test'])->assertOk();
+        $this->notivgoPost($event('e2', $amount, 'out'))->assertOk();
+        $this->notivgoPost($event('e3', $amount + 1))->assertOk();
+        $this->assertSame(OrderStatus::MenungguPembayaran, $order->fresh()->status);
+
+        $this->notivgoPost($event('e4', $amount))->assertOk();
+        $order->refresh();
+        $this->assertSame(OrderStatus::Lunas, $order->status);
+        $this->assertSame('QRIS DANA', $order->payment->method);
+        $this->assertSame('lunas', NotivGoEvent::where('event_id', 'e4')->value('result'));
+
+        // Kiriman ulang event yang sama diabaikan
+        $this->notivgoPost($event('e4', $amount))->assertOk()->assertJson(['message' => 'Sudah diproses']);
+
+        $admin = User::factory()->create(['role' => Role::Admin]);
+        $this->actingAs($admin)->get('/admin/qris-masuk')->assertOk()->assertSee($order->code);
+    }
+
+    public function test_notivgo_duplicate_amount_needs_review(): void
+    {
+        $this->enableNotivGo('');
+        Http::fake(['portal.notivgo.com/*' => Http::response(['order_id' => 'o1', 'qris_payload' => '000201QRIS'], 201)]);
+        $a = $this->placeOrder();
+        $b = $this->placeOrder();
+        $b->payment->update(['amount' => $a->payment->amount]);
+
+        $this->notivgoPost(['event' => 'notification.forwarded', 'event_id' => 'd1', 'amount' => $a->payment->amount, 'direction' => 'in', 'captured_at' => now()->getTimestampMs()])->assertOk();
+
+        $this->assertSame(OrderStatus::MenungguPembayaran, $a->fresh()->status);
+        $this->assertSame(OrderStatus::MenungguPembayaran, $b->fresh()->status);
+        $this->assertStringContainsString('Perlu dicek', $a->fresh()->admin_note);
+    }
+
+    public function test_notivgo_status_check_uses_order_api(): void
+    {
+        $this->enableNotivGo('');
+        Http::fake([
+            'portal.notivgo.com/v1/generate' => Http::response(['order_id' => 'o1', 'qris_payload' => '000201QRIS'], 201),
+            'portal.notivgo.com/v1/orders/*' => Http::response(['status' => 'paid', 'paid_via' => 'matched']),
+        ]);
+        $order = $this->placeOrder();
+
+        $this->getJson("/pesanan/{$order->code}/status")->assertOk()->assertJson(['paid' => false]);
+        $this->getJson("/pesanan/{$order->code}/status?cek=1")->assertOk()->assertJson(['paid' => true]);
+        $this->assertSame(OrderStatus::Lunas, $order->fresh()->status);
+    }
+
+    private function enableNotivGo(string $testEmails): void
+    {
+        config(['services.notivgo' => [
+            'api_key' => 'ngo_uji', 'webhook_secret' => 'rahasia-ngo', 'qris_id' => 'qris-uji',
+            'test_emails' => $testEmails, 'base_url' => 'https://portal.notivgo.com',
+        ]]);
+    }
+
+    private function notivgoPost(array $payload, ?int $timestamp = null): TestResponse
+    {
+        $body = json_encode($payload);
+        $ts = (string) ($timestamp ?? time());
+        $signature = 'sha256='.hash_hmac('sha256', $ts.'.nonce1.'.$body, 'rahasia-ngo');
+
+        return $this->call('POST', '/webhooks/notivgo', [], [], [], [
+            'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json',
+            'HTTP_X_TIMESTAMP' => $ts, 'HTTP_X_NONCE' => 'nonce1', 'HTTP_X_SIGNATURE' => $signature,
+        ], $body);
+    }
+
     public function test_full_status_flow_and_buyer_confirmation(): void
     {
         $order = $this->placeOrder();
@@ -439,22 +543,23 @@ class CheckoutFlowTest extends TestCase
     }
 
     /** Pesanan 1 × Zataru oleh pembeli di DI Yogyakarta; pembeli tetap login */
-    private function placeOrder(): Order
+    private function placeOrder(?string $email = null): Order
     {
-        [$user] = $this->buyerWithAddress();
+        [$user] = $this->buyerWithAddress(email: $email);
+        $stock = $this->decant->fresh()->stock;
         $this->actingAs($user)->post('/keranjang', ['variant_id' => $this->decant->id, 'quantity' => 1]);
         Livewire::test(Checkout::class)->call('place')->assertHasNoErrors();
 
         $order = Order::latest('id')->first();
-        $this->assertSame(9, $this->decant->fresh()->stock);
+        $this->assertSame($stock - 1, $this->decant->fresh()->stock);
 
         return $order;
     }
 
     /** @return array{User, Address} */
-    private function buyerWithAddress(string $province = 'DI Yogyakarta'): array
+    private function buyerWithAddress(string $province = 'DI Yogyakarta', ?string $email = null): array
     {
-        $user = User::factory()->create(['phone' => '081234567890']);
+        $user = User::factory()->create(array_filter(['phone' => '081234567890', 'email' => $email]));
         $address = $user->addresses()->create([
             'recipient_name' => $user->name, 'phone' => '081234567890', 'address_line' => 'Jl. Kaliurang 5',
             'district' => 'Depok', 'city' => 'Sleman', 'province' => $province, 'postal_code' => '55281', 'is_primary' => true,
