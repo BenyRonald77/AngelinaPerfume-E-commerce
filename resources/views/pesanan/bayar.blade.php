@@ -8,7 +8,8 @@
     $payment = $order->payment;
     // QRIS NotivGo: pembeli membayar nominal unik (total dikurangi kode unik, ditanggung toko)
     $qris = $gateway === \App\Support\PaymentGateway::NOTIVGO && $status === OrderStatus::MenungguPembayaran && $payment;
-    $bayar = $qris && $payment->unique_code > 0 ? $payment->amount : $order->total;
+    // Nominal yang dibayar (atau sudah dibayar) pembeli, juga setelah lunas
+    $bayar = $gateway === \App\Support\PaymentGateway::NOTIVGO && $payment && $payment->unique_code > 0 ? $payment->amount : $order->total;
 @endphp
 
 <x-layouts.shop :title="'Pembayaran '.$order->code">
