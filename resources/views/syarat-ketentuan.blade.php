@@ -20,7 +20,7 @@
             'Beberapa produk punya batas beli per pesanan. Batasnya tampil di halaman produk dan diperiksa saat checkout.',
         ]],
         ['Pesanan dan pembayaran', [
-            'Stok dikunci untukmu begitu pesanan dibuat.',
+            'Setelah pesanan dibuat, stok disimpan untukmu sampai dibayar.',
             "Pesanan harus dibayar dalam {$jam} jam. Lewat dari itu, pesanan batal otomatis dan stok kembali.",
             PaymentGateway::active() === PaymentGateway::NOTIVGO
                 ? 'Pembayaran lewat QRIS: scan kode QR di halaman pembayaran dari aplikasi bank atau e-wallet apa pun. Nominal sudah terisi, termasuk potongan kode unik beberapa rupiah.'
